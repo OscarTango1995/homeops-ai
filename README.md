@@ -1,2 +1,2 @@
-# homeops-ai
-I'm a homeowner. I upload pictures, manuals and receipts of my appliances. The AI automatically identifies them, builds an inventory of my home, remembers everything, helps troubleshoot issues, and reminds me when maintenance is due.
+# HomeOps-Ai
+A system where you upload pictures, manuals and receipts of your appliances. The AI automatically identifies them, builds an inventory of your home, remembers everything, helps troubleshoot issues, and reminds you when maintenance is due.
