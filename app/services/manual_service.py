@@ -28,7 +28,11 @@ class ManualService:
         self, manual_data: ManualCreate, appliance_id: UUID, user_id: UUID
     ) -> Manual:
         self._get_owned_appliance(appliance_id, user_id)
-        db_manual = Manual(appliance_id=appliance_id, **manual_data.model_dump())
+        db_manual = Manual(
+            appliance_id=appliance_id,
+            ingestion_status="complete",  # no AI ingestion runs for manually-entered metadata
+            **manual_data.model_dump(),
+        )
         manual = self.repository.create(db_manual)
         try:
             self.db.commit()

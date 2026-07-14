@@ -22,5 +22,6 @@ class ManualResponse(ManualBase):
     id: UUID
     appliance_id: UUID
     uploaded_at: datetime
+    ingestion_status: str
 
     model_config = ConfigDict(from_attributes=True)

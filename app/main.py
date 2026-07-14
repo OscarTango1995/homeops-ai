@@ -1,5 +1,17 @@
 from fastapi import FastAPI
-from app.api.routes import appliance, auth, health, home, maintenance_record, manual, room
+from app.api.routes import (
+    appliance,
+    appliance_ai,
+    auth,
+    diagnosis,
+    health,
+    home,
+    maintenance_plan,
+    maintenance_record,
+    manual,
+    manual_ai,
+    room,
+)
 
 app = FastAPI(
     title="HomeOps AI",
@@ -14,7 +26,12 @@ app.include_router(room.homes_router, prefix="/api/v1")
 app.include_router(room.rooms_router, prefix="/api/v1")
 app.include_router(appliance.rooms_router, prefix="/api/v1")
 app.include_router(appliance.appliances_router, prefix="/api/v1")
+app.include_router(appliance_ai.router, prefix="/api/v1")
 app.include_router(maintenance_record.appliances_router, prefix="/api/v1")
 app.include_router(maintenance_record.records_router, prefix="/api/v1")
+app.include_router(maintenance_plan.router, prefix="/api/v1")
 app.include_router(manual.appliances_router, prefix="/api/v1")
 app.include_router(manual.manuals_router, prefix="/api/v1")
+app.include_router(manual_ai.appliances_router, prefix="/api/v1")
+app.include_router(manual_ai.manuals_router, prefix="/api/v1")
+app.include_router(diagnosis.router, prefix="/api/v1")
