@@ -14,6 +14,7 @@ class ApplianceBase(BaseModel):
     warranty_expiration_date: datetime | None = None
     status: str | None = Field(None, max_length=50)
     notes: str | None = None
+    appliance_type: str | None = Field(None, max_length=50)
 
 
 class ApplianceCreate(ApplianceBase):
@@ -30,6 +31,7 @@ class ApplianceUpdate(BaseModel):
     warranty_expiration_date: datetime | None = None
     status: str | None = Field(None, max_length=50)
     notes: str | None = None
+    appliance_type: str | None = Field(None, max_length=50)
 
 
 class ApplianceResponse(ApplianceBase):

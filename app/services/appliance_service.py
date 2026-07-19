@@ -7,7 +7,7 @@ from app.models.appliance import Appliance
 from app.repositories.appliance_repository import ApplianceRepository
 from app.repositories.room_repository import RoomRepository
 from app.schemas.appliance import ApplianceCreate, ApplianceUpdate
-
+from app.ai.appliance.models import ApplianceLookup
 
 class ApplianceService:
     def __init__(self, db: Session):
@@ -84,3 +84,14 @@ class ApplianceService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=str(e),
             )
+
+    def find_matching(
+        self,
+        user_id: UUID,
+        lookup: ApplianceLookup,
+    ) -> list[Appliance]:
+    
+        return self.repository.find_matching(
+            user_id=user_id,
+            lookup=lookup,
+        )

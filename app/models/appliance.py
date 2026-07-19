@@ -18,6 +18,7 @@ class Appliance(Base):
     warranty_expiration_date = Column(DateTime, index=True)
     status = Column(String, index=True)
     notes = Column(String, index=True)
+    appliance_type = Column(String, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
