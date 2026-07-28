@@ -11,12 +11,16 @@ class ApplianceParser:
             ApplianceLookup
         )
 
-    def extract(self, message: str) -> ApplianceLookup:
+    def extract(self, message: str, history: str = "") -> ApplianceLookup:
+        content = message
+        if history:
+            content = f"Conversation history:\n{history}\n\nLatest message:\n{message}"
+
         return self.llm.invoke(
             [
                 SystemMessage(
                     content=APPLIANCE_EXTRACTOR_PROMPT
                 ),
-                HumanMessage(content=message),
+                HumanMessage(content=content),
             ]
         )

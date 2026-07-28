@@ -4,16 +4,14 @@ import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, Workflow } from "lucide-react";
-import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChatSidebar } from "@/components/ai-assistant/chat-sidebar";
 import { ChatInput } from "@/components/ai-assistant/chat-input";
 import { ChatMessageBubble, TypingIndicator } from "@/components/ai-assistant/chat-message";
 import { useAppliance } from "@/lib/hooks/use-appliances";
-import { useSendChatMessage, type ChatMessage } from "@/lib/hooks/use-chat";
+import { useConversationMessages, useSendChatMessage, type ChatMessage } from "@/lib/hooks/use-chat";
 import { ApiError } from "@/lib/api/client";
 
 const SUGGESTED_PROMPTS = [
@@ -37,31 +35,65 @@ function AiAssistantContent() {
   const applianceId = searchParams.get("appliance");
   const applianceQuery = useAppliance(applianceId ?? undefined);
 
+  const [activeConversationId, setActiveConversationId] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const sendMessage = useSendChatMessage();
+  const conversationMessages = useConversationMessages(activeConversationId ?? undefined);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const messageIdRef = React.useRef(0);
+
+  function nextMessageId() {
+    messageIdRef.current += 1;
+    return `msg-${messageIdRef.current}`;
+  }
 
   React.useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sendMessage.isPending]);
 
+  React.useEffect(() => {
+    // Intentional sync-on-settle, not a candidate for derived render-time
+    // state: `messages` also holds optimistic entries appended locally in
+    // handleSend before the server confirms them. This effect lets the
+    // server-confirmed list (real ids) supersede those optimistic ones once
+    // the query resolves, which is what avoids duplicate/mismatched-id
+    // messages when a brand-new conversation gets its id assigned mid-send.
+    if (conversationMessages.data) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMessages(
+        conversationMessages.data.map((message) => ({
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          timestamp: message.created_at,
+        })),
+      );
+    }
+  }, [conversationMessages.data]);
+
   function handleNewChat() {
+    setActiveConversationId(null);
     setMessages([]);
   }
 
-  async function handleSend(content: string) {
+  function handleSelectConversation(id: string) {
+    setActiveConversationId(id);
+  }
+
+  async function handleSend(content: string, file?: File | null) {
     const userMessage: ChatMessage = {
-      id: `msg-${Date.now()}`,
+      id: nextMessageId(),
       role: "user",
-      content,
+      content: file ? `${content}\n\n📎 ${file.name}` : content,
       timestamp: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, userMessage]);
 
     try {
-      const result = await sendMessage.mutateAsync(content);
+      const result = await sendMessage.mutateAsync({ message: content, conversationId: activeConversationId, file });
+      setActiveConversationId(result.conversation_id);
       const reply: ChatMessage = {
-        id: `msg-${Date.now() + 1}`,
+        id: nextMessageId(),
         role: "assistant",
         content: result.response,
         timestamp: new Date().toISOString(),
@@ -79,33 +111,26 @@ function AiAssistantContent() {
   return (
     <div className="flex h-[calc(100dvh-6rem)] gap-4 md:h-[calc(100dvh-7rem)]">
       <aside className="hidden w-72 shrink-0 rounded-2xl border border-border bg-card lg:block">
-        <ChatSidebar onNewChat={handleNewChat} />
+        <ChatSidebar
+          activeConversationId={activeConversationId}
+          onNewChat={handleNewChat}
+          onSelectConversation={handleSelectConversation}
+        />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div>
-            <h1 className="flex items-center gap-2 text-lg font-semibold">
-              <Sparkles className="size-[18px] text-violet-400" /> AI Assistant
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {applianceQuery.data
-                ? `Asking about ${applianceQuery.data.name}`
-                : "Ask anything about your homes and appliances"}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            nativeButton={false}
-            render={<Link href="/ai-execution" />}
-          >
-            <Workflow className="size-3.5" /> View Execution
-          </Button>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card">
+        <div className="border-b border-border px-5 py-4">
+          <h1 className="flex items-center gap-2 text-lg font-semibold">
+            <Sparkles className="size-[18px] text-violet-400" /> AI Assistant
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {applianceQuery.data
+              ? `Asking about ${applianceQuery.data.name}`
+              : "Ask anything about your homes and appliances"}
+          </p>
         </div>
 
-        <ScrollArea className="flex-1 px-5 py-5">
+        <ScrollArea className="min-h-0 flex-1 px-5 py-5">
           {showWelcome ? (
             <div className="flex h-full flex-col items-center justify-center gap-6 py-16 text-center">
               <motion.div

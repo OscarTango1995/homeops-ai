@@ -1,4 +1,5 @@
 from app.ai.responder.service import ResponderService
+from app.ai.shared.tracing import observe_step
 from app.ai.state import HomeOpsState
 
 
@@ -7,17 +8,40 @@ class ResponderNode:
         self.service = ResponderService()
 
     def __call__(self, state: HomeOpsState):
-        print("\n========== RESPONDER ==========")
+        observation_context = observe_step(
+            "Responder",
+            as_type="generation",
+            metadata={"user_id": state.get("user_id")},
+            input_data={"messages": state["messages"]},
+        )
 
-        response = self.service.respond(state)
+        with observation_context as observation:
+            try:
+                print("\n========== RESPONDER ==========")
 
-        print(response)
+                response = self.service.respond(state)
 
-        print("===============================\n")
+                print(response)
 
-        return {
-            "response": response,
-        }
+                print("===============================\n")
+
+                if observation is not None:
+                    observation.update(
+                        output={"response": response},
+                        metadata={"user_id": state.get("user_id")},
+                    )
+
+                return {
+                    "response": response,
+                }
+            except Exception as exc:
+                if observation is not None:
+                    observation.update(
+                        output={"error": str(exc)},
+                        level="ERROR",
+                        status_message=str(exc),
+                    )
+                raise
 
 
 responder_node = ResponderNode()

@@ -41,7 +41,8 @@ async function parseError(res: Response): Promise<string> {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(options.headers);
-  if (!headers.has("Content-Type") && options.body && !(options.body instanceof URLSearchParams)) {
+  const isFormData = options.body instanceof FormData;
+  if (!headers.has("Content-Type") && options.body && !(options.body instanceof URLSearchParams) && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (token) {
@@ -74,5 +75,7 @@ export const api = {
     request<T>(path, { method: "PATCH", body: body !== undefined ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   postForm: <T>(path: string, form: URLSearchParams) =>
+    request<T>(path, { method: "POST", body: form }),
+  postMultipart: <T>(path: string, form: FormData) =>
     request<T>(path, { method: "POST", body: form }),
 };

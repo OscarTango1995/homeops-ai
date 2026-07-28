@@ -33,3 +33,8 @@ class Appliance(Base):
         back_populates="appliance",
         cascade="all, delete-orphan",
     )
+    reminders = relationship(
+        "Reminder",
+        back_populates="appliance",
+        cascade="all, delete-orphan",
+    )

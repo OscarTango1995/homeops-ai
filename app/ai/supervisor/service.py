@@ -12,12 +12,15 @@ class SupervisorService:
             SupervisorDecision
         )
 
-    def plan(self, user_message: str) -> SupervisorDecision:
+    def plan(self, user_message: str, history: str = "") -> SupervisorDecision:
+        content = user_message
+        if history:
+            content = f"Conversation history:\n{history}\n\nLatest message:\n{user_message}"
 
         response = self.llm.invoke(
             [
                 SystemMessage(content=SUPERVISOR_PROMPT),
-                HumanMessage(content=user_message),
+                HumanMessage(content=content),
             ]
         )
 

@@ -7,7 +7,6 @@ import {
   FileText,
   Wrench,
   Sparkles,
-  Workflow,
   Settings,
 } from "lucide-react";
 
@@ -25,6 +24,5 @@ export const navItems: NavItem[] = [
   { label: "Manuals", href: "/manuals", icon: FileText },
   { label: "Maintenance", href: "/maintenance", icon: Wrench },
   { label: "AI Assistant", href: "/ai-assistant", icon: Sparkles },
-  { label: "AI Execution", href: "/ai-execution", icon: Workflow },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

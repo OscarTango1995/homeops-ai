@@ -14,9 +14,31 @@ type ThemeContextValue = {
 
 const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
-function getSystemTheme(): ResolvedTheme {
-  if (typeof window === "undefined") return "dark";
+function noopSubscribe() {
+  return () => {};
+}
+
+function readStoredTheme(): Theme {
+  const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
+  return stored ?? "dark";
+}
+
+function getServerTheme(): Theme {
+  return "dark";
+}
+
+function getSystemThemeSnapshot(): ResolvedTheme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function getServerSystemTheme(): ResolvedTheme {
+  return "dark";
+}
+
+function subscribeToSystemTheme(onChange: () => void) {
+  const mql = window.matchMedia("(prefers-color-scheme: dark)");
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
 }
 
 function applyThemeClass(resolved: ResolvedTheme) {
@@ -26,31 +48,29 @@ function applyThemeClass(resolved: ResolvedTheme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = React.useState<Theme>("dark");
-  const [resolvedTheme, setResolvedTheme] = React.useState<ResolvedTheme>("dark");
+  // Reads the persisted preference without a mount effect — the SSR
+  // snapshot ("dark") matches the very first client render, then React
+  // reconciles to the real stored value right after hydration.
+  const storedTheme = React.useSyncExternalStore(noopSubscribe, readStoredTheme, getServerTheme);
+  const [themeOverride, setThemeOverride] = React.useState<Theme | null>(null);
+  const theme = themeOverride ?? storedTheme;
 
+  const systemTheme = React.useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemThemeSnapshot,
+    getServerSystemTheme
+  );
+  const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
+
+  // The only actual side effect left: keep the DOM's class/color-scheme in
+  // sync with the resolved theme. resolvedTheme itself is now fully derived,
+  // not set from inside an effect.
   React.useEffect(() => {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
-    if (stored) setThemeState(stored);
-  }, []);
-
-  React.useEffect(() => {
-    const resolved = theme === "system" ? getSystemTheme() : theme;
-    applyThemeClass(resolved);
-    setResolvedTheme(resolved);
-
-    if (theme !== "system") return;
-    const mql = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = () => {
-      applyThemeClass(getSystemTheme());
-      setResolvedTheme(getSystemTheme());
-    };
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, [theme]);
+    applyThemeClass(resolvedTheme);
+  }, [resolvedTheme]);
 
   const setTheme = React.useCallback((next: Theme) => {
-    setThemeState(next);
+    setThemeOverride(next);
     localStorage.setItem(THEME_STORAGE_KEY, next);
   }, []);
 

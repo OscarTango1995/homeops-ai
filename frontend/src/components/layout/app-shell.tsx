@@ -2,6 +2,7 @@
 
 import { DesktopSidebar, MobileSidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { ChatWidget } from "@/components/ai-assistant/chat-widget";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
       </div>
+      <ChatWidget />
     </div>
   );
 }

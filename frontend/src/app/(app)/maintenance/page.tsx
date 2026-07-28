@@ -1,19 +1,37 @@
 "use client";
 
-import { CalendarClock, Wrench } from "lucide-react";
+import { CalendarClock, CheckCircle2, Wrench } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { ScheduleMaintenanceDialog } from "@/components/dialogs/schedule-maintenance-dialog";
 import { MaintenanceStatusBadge } from "@/components/shared/health-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api/client";
 import { formatCurrency, formatDate } from "@/lib/health";
 import { maintenanceStatus } from "@/lib/derive";
-import { useAllMaintenanceRecords } from "@/lib/hooks/use-maintenance";
+import { useAllMaintenanceRecords, useUpdateMaintenanceRecord } from "@/lib/hooks/use-maintenance";
 
 export default function MaintenancePage() {
   const recordsResult = useAllMaintenanceRecords();
   const records = recordsResult.data;
+  const updateRecord = useUpdateMaintenanceRecord();
+
+  async function markComplete(id: string, applianceId: string, label: string) {
+    try {
+      await updateRecord.mutateAsync({
+        id,
+        applianceId,
+        data: { performed_at: new Date().toISOString() },
+      });
+      toast.success("Marked as completed", { description: `${label} moved to service history.` });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : "Something went wrong.";
+      toast.error("Couldn't mark as completed", { description: message });
+    }
+  }
 
   const upcoming = records
     .filter((m) => maintenanceStatus(m) !== "completed")
@@ -60,9 +78,20 @@ export default function MaintenancePage() {
                         status === "overdue" ? "ring-rose-500" : "ring-violet-500"
                       }`}
                     />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-medium">{record.applianceName}</p>
-                      <MaintenanceStatusBadge status={status} />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium">{record.applianceName}</p>
+                        <MaintenanceStatusBadge status={status} />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        disabled={updateRecord.isPending}
+                        onClick={() => markComplete(record.id, record.appliance_id, record.maintenance_type)}
+                      >
+                        <CheckCircle2 className="size-3.5" /> Mark complete
+                      </Button>
                     </div>
                     <p className="text-sm text-muted-foreground">{record.maintenance_type}</p>
                     <p className="mt-1 text-xs text-muted-foreground/70">

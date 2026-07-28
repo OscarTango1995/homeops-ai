@@ -39,24 +39,20 @@ export function UploadManualDialog({
   const appliancesResult = useAllAppliances();
   const createManual = useCreateManual();
 
-  React.useEffect(() => {
-    if (open) {
-      setApplianceId(defaultApplianceId ?? "");
-      setFile(null);
-    }
-  }, [open, defaultApplianceId]);
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen) return;
+
+    setApplianceId(defaultApplianceId ?? "");
+    setFile(null);
+  }
 
   async function handleUpload() {
     if (!file || !applianceId) return;
     try {
-      // No file-storage backend exists yet, so we register the manual's metadata only.
       await createManual.mutateAsync({
         applianceId,
-        data: {
-          filename: file.name,
-          file_path: `/uploads/${file.name}`,
-          file_size: file.size,
-        },
+        file,
       });
       toast.success("Manual uploaded", {
         description: `${file.name} was added to this appliance.`,
@@ -69,7 +65,7 @@ export function UploadManualDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
           trigger ?? (

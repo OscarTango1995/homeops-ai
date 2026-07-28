@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import type { Manual, ManualCreate } from "@/lib/api/types";
+import type { Manual } from "@/lib/api/types";
 import { useAllAppliances, type ApplianceWithContext } from "@/lib/hooks/use-appliances";
 
 export const manualsForApplianceKey = (applianceId: string) =>
@@ -48,8 +48,11 @@ export function useAllManuals() {
 export function useCreateManual() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ applianceId, data }: { applianceId: string; data: ManualCreate }) =>
-      api.post<Manual>(`/appliances/${applianceId}/manuals`, data),
+    mutationFn: ({ applianceId, file }: { applianceId: string; file: File }) => {
+      const form = new FormData();
+      form.append("file", file);
+      return api.postMultipart<Manual>(`/appliances/${applianceId}/manuals`, form);
+    },
     onSuccess: (manual) => {
       queryClient.invalidateQueries({ queryKey: manualsForApplianceKey(manual.appliance_id) });
     },

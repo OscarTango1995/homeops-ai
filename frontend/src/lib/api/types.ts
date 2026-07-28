@@ -113,6 +113,7 @@ export interface MaintenanceRecord {
   cost: string | null;
   performed_at: string | null;
   next_due_date: string | null;
+  interval_days: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -123,14 +124,44 @@ export interface MaintenanceRecordCreate {
   cost?: number | null;
   performed_at?: string | null;
   next_due_date?: string | null;
+  interval_days?: number | null;
 }
 
 export type MaintenanceRecordUpdate = Partial<MaintenanceRecordCreate>;
 
-export interface ChatRequest {
-  message: string;
+export interface Reminder {
+  id: string;
+  user_id: string;
+  title: string;
+  reminder_type: "warranty" | "maintenance" | "custom";
+  appliance_id: string | null;
+  maintenance_record_id: string | null;
+  due_date: string;
+  status: "pending" | "sent" | "dismissed";
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReminderUpdate {
+  status?: "pending" | "sent" | "dismissed";
 }
 
 export interface ChatResponse {
   response: string;
+  conversation_id: string;
+}
+
+export interface ConversationResponse {
+  id: string;
+  title: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageResponse {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
 }

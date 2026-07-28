@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import * as React from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -34,7 +35,7 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
       </Avatar>
       <div
         className={cn(
-          "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+          "max-w-[75%] min-w-0 break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
           isUser
             ? "rounded-tr-sm whitespace-pre-wrap bg-gradient-to-br from-violet-600 to-indigo-600 text-white"
             : "rounded-tl-sm border border-border bg-card"
@@ -61,7 +62,18 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
   );
 }
 
+const THINKING_LABELS = ["Thinking", "Looking into it", "Working on it", "Almost there"];
+
 export function TypingIndicator() {
+  const [labelIndex, setLabelIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setLabelIndex((prev) => Math.min(prev + 1, THINKING_LABELS.length - 1));
+    }, 2500);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -73,15 +85,29 @@ export function TypingIndicator() {
           <Sparkles className="size-4" />
         </AvatarFallback>
       </Avatar>
-      <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3">
-        {[0, 1, 2].map((i) => (
+      <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3">
+        <AnimatePresence mode="wait">
           <motion.span
-            key={i}
-            className="size-1.5 rounded-full bg-muted-foreground"
-            animate={{ opacity: [0.3, 1, 0.3] }}
-            transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.15 }}
-          />
-        ))}
+            key={THINKING_LABELS[labelIndex]}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+            className="text-xs font-medium text-muted-foreground"
+          >
+            {THINKING_LABELS[labelIndex]}
+          </motion.span>
+        </AnimatePresence>
+        <div className="flex items-center gap-1">
+          {[0, 1, 2].map((i) => (
+            <motion.span
+              key={i}
+              className="size-1.5 rounded-full bg-muted-foreground"
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.15 }}
+            />
+          ))}
+        </div>
       </div>
     </motion.div>
   );

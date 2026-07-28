@@ -40,7 +40,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<AuthContextValue["status"]>("loading");
 
   React.useEffect(() => {
+    // Deliberately not migrated to useSyncExternalStore: this needs a real,
+    // distinct "loading" phase (not just authenticated/unauthenticated) so
+    // the app-shell layout's redirect-if-unauthenticated effect never fires
+    // before the real token has been read from localStorage. A
+    // useSyncExternalStore-based version was tried and verified live to
+    // cause a real flash-redirect to /login on reload for authenticated
+    // users — reverted in favor of correctness over lint cleanliness here.
     const existing = getToken();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTokenState(existing);
     setProfile(readProfile());
     setStatus(existing ? "authenticated" : "unauthenticated");

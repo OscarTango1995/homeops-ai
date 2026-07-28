@@ -12,6 +12,7 @@ import {
   LogOut,
   Settings as SettingsIcon,
   User,
+  X,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import { useSidebar } from "@/components/layout/sidebar-context";
 import { useAuth } from "@/lib/auth/auth-context";
 import { initials } from "@/lib/profile";
 import { useAllMaintenanceRecords } from "@/lib/hooks/use-maintenance";
+import { useReminders, useDismissReminder } from "@/lib/hooks/use-reminders";
 import { maintenanceStatus } from "@/lib/derive";
 import Link from "next/link";
 
@@ -38,10 +40,9 @@ export function Topbar() {
   const { theme, setTheme } = useTheme();
   const { profile, logout } = useAuth();
   const router = useRouter();
-  const [mounted, setMounted] = React.useState(false);
   const recordsResult = useAllMaintenanceRecords();
-
-  React.useEffect(() => setMounted(true), []);
+  const remindersResult = useReminders();
+  const dismissReminder = useDismissReminder();
 
   const dueSoon = recordsResult.data
     .filter((r) => maintenanceStatus(r) !== "completed")
@@ -49,6 +50,11 @@ export function Topbar() {
       (a, b) => new Date(a.next_due_date ?? 0).getTime() - new Date(b.next_due_date ?? 0).getTime()
     )
     .slice(0, 4);
+
+  const activeReminders = (remindersResult.data ?? [])
+    .filter((r) => r.status !== "dismissed")
+    .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
+    .slice(0, 5);
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md md:px-6">
@@ -76,7 +82,7 @@ export function Topbar() {
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           aria-label="Toggle dark mode"
         >
-          {mounted && theme === "dark" ? (
+          {theme === "dark" ? (
             <Sun className="size-[18px]" />
           ) : (
             <Moon className="size-[18px]" />
@@ -88,11 +94,52 @@ export function Topbar() {
             render={<Button variant="ghost" size="icon" className="relative" />}
           >
             <Bell className="size-[18px]" />
-            {dueSoon.length > 0 && (
+            {(dueSoon.length > 0 || activeReminders.length > 0) && (
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-violet-500 ring-2 ring-background" />
             )}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="flex items-center justify-between">
+                Reminders
+                <Badge variant="secondary">{activeReminders.length}</Badge>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {activeReminders.length === 0 ? (
+                <p className="px-2 py-3 text-sm text-muted-foreground">No reminders set.</p>
+              ) : (
+                activeReminders.map((reminder) => (
+                  <div
+                    key={reminder.id}
+                    className="flex items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-sm hover:bg-accent"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{reminder.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {reminder.status === "sent"
+                          ? "Due now"
+                          : `Due ${new Date(reminder.due_date).toLocaleDateString()}`}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 shrink-0 text-muted-foreground hover:text-rose-400"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dismissReminder.mutate(reminder.id);
+                      }}
+                      aria-label="Dismiss reminder"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center justify-between">
                 Maintenance due

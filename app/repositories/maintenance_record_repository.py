@@ -37,6 +37,16 @@ class MaintenanceRecordRepository:
             .all()
         )
 
+    def get_all_for_user(self, user_id: UUID) -> list[MaintenanceRecord]:
+        return (
+            self.db.query(MaintenanceRecord)
+            .join(Appliance, MaintenanceRecord.appliance_id == Appliance.id)
+            .join(Room, Appliance.room_id == Room.id)
+            .join(Home, Room.home_id == Home.id)
+            .filter(Home.user_id == user_id)
+            .all()
+        )
+
     def update(self, record: MaintenanceRecord) -> MaintenanceRecord:
         self.db.flush()
         self.db.refresh(record)

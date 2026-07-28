@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import type { MaintenanceRecord, MaintenanceRecordCreate } from "@/lib/api/types";
+import type { MaintenanceRecord, MaintenanceRecordCreate, MaintenanceRecordUpdate } from "@/lib/api/types";
 import { useAllAppliances, type ApplianceWithContext } from "@/lib/hooks/use-appliances";
 
 export const maintenanceForApplianceKey = (applianceId: string) =>
@@ -52,6 +52,17 @@ export function useCreateMaintenanceRecord() {
   return useMutation({
     mutationFn: ({ applianceId, data }: { applianceId: string; data: MaintenanceRecordCreate }) =>
       api.post<MaintenanceRecord>(`/appliances/${applianceId}/maintenance-records`, data),
+    onSuccess: (record) => {
+      queryClient.invalidateQueries({ queryKey: maintenanceForApplianceKey(record.appliance_id) });
+    },
+  });
+}
+
+export function useUpdateMaintenanceRecord() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; applianceId: string; data: MaintenanceRecordUpdate }) =>
+      api.patch<MaintenanceRecord>(`/maintenance-records/${id}`, data),
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: maintenanceForApplianceKey(record.appliance_id) });
     },

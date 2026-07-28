@@ -39,6 +39,7 @@ class ManualService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=str(e),
             )
+
         return manual
 
     def get_by_id(self, manual_id: UUID, user_id: UUID) -> Manual:

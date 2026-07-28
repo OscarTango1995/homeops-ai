@@ -6,7 +6,8 @@ class Agent(str, Enum):
     MANUAL = "manual"
     MAINTENANCE = "maintenance"
     RESEARCH = "research"
-    PLANNER = "planner"
+    REMINDER = "reminder"
+    ASSET = "asset"
 
 
 class Intent(str, Enum):
@@ -14,4 +15,5 @@ class Intent(str, Enum):
     MAINTENANCE = "maintenance"
     INFORMATION = "information"
     REMINDER = "reminder"
+    CREATE = "create"
     UNKNOWN = "unknown"

@@ -17,4 +17,8 @@ Rules:
 - Never guess.
 - Do not answer the user's question.
 - Return only structured data.
+- You may be given prior conversation history along with the latest message.
+  If the latest message refers to an appliance implicitly ("it", "that",
+  "the fridge" already discussed) rather than by name, use the conversation
+  history to identify which appliance is meant and extract its details.
 """

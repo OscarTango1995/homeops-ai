@@ -11,6 +11,9 @@ class MaintenanceRecordBase(BaseModel):
     cost: Decimal | None = Field(None, max_digits=10, decimal_places=2)
     performed_at: datetime | None = None
     next_due_date: datetime | None = None
+    interval_days: int | None = Field(
+        None, description="Recurrence interval in days, if this task repeats on a known schedule"
+    )
 
 
 class MaintenanceRecordCreate(MaintenanceRecordBase):
@@ -23,6 +26,7 @@ class MaintenanceRecordUpdate(BaseModel):
     cost: Decimal | None = Field(None, max_digits=10, decimal_places=2)
     performed_at: datetime | None = None
     next_due_date: datetime | None = None
+    interval_days: int | None = None
 
 
 class MaintenanceRecordResponse(MaintenanceRecordBase):
